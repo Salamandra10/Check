@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ritmo Diario · Calendario de Medicación</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#E8794A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ritmo Diario">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+
+  /* ============ TOKENS ============ */
+  :root{
+    --font-display:'Fraunces', serif;
+    --font-body:'Manrope', sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+
+    --radius-lg: 26px;
+    --radius-md: 18px;
+    --radius-sm: 12px;
+
+    --shadow-soft: 0 10px 30px -12px rgba(40,30,20,0.18);
+    --shadow-lift: 0 18px 40px -14px rgba(40,30,20,0.26);
+
+    /* Light / day palette */
+    --bg: #F6F3EE;
+    --surface: #FFFFFF;
+    --surface-line: #E9E4DA;
+    --text: #2B2A28;
+    --text-soft: #756F67;
+    --text-faint: #A39C90;
+
+    --dawn-accent: #E8794A;
+    --dawn-bg: #FDEDE3;
+    --dawn-bg-deep: #FBDFCC;
+
+    --midday-accent: #C6941F;
+    --midday-bg: #FBF3DD;
+    --midday-bg-deep: #F6E6B8;
+
+    --dusk-accent: #B85C71;
+    --dusk-bg: #FBE8EC;
+    --dusk-bg-deep: #F5D3DB;
+
+    --night-accent: #4C5488;
+    --night-bg: #E9EAF6;
+    --night-bg-deep: #D6D8EF;
+
+    --weekly-accent: #2E7D64;
+    --weekly-bg: #E3F2EC;
+    --weekly-bg-deep: #CBE7DA;
+
+    --check-ring: rgba(43,42,40,0.18);
+    color-scheme: light;
+  }
+
+  [data-theme="dark"]{
+    --bg: #17161D;
+    --surface: #211F28;
+    --surface-line: #322F3B;
+    --text: #EFEAE2;
+    --text-soft: #ADA69C;
+    --text-faint: #77716A;
+
+    --dawn-accent: #FF9E6D;
+    --dawn-bg: #362720;
+    --dawn-bg-deep: #46311F;
+
+    --midday-accent: #EFC15C;
+    --midday-bg: #352E1C;
+    --midday-bg-deep: #453C1E;
+
+    --dusk-accent: #E79BAD;
+    --dusk-bg: #34232A;
+    --dusk-bg-deep: #452B34;
+
+    --night-accent: #9BA1E0;
+    --night-bg: #23233A;
+    --night-bg-deep: #2B2C49;
+
+    --weekly-accent: #7FCBAF;
+    --weekly-bg: #1D2E28;
+    --weekly-bg-deep: #203A30;
+
+    --check-ring: rgba(239,234,226,0.22);
+    --shadow-soft: 0 10px 30px -12px rgba(0,0,0,0.45);
+    --shadow-lift: 0 18px 44px -14px rgba(0,0,0,0.55);
+    color-scheme: dark;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    -webkit-font-smoothing:antialiased;
+    transition:background .4s ease, color .4s ease;
+    min-height:100vh;
+    padding-bottom:60px;
+  }
+
+  a{ color:inherit; }
+
+  /* ============ TOP BAR ============ */
+  .topbar{
+    max-width:920px;
+    margin:0 auto;
+    padding:28px 20px 8px;
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:16px;
+  }
+
+  .brand-eyebrow{
+    font-family:var(--font-mono);
+    font-size:12px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--text-faint);
+    margin:0 0 6px;
+  }
+
+  h1{
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:clamp(28px,5vw,40px);
+    margin:0;
+    letter-spacing:-0.01em;
+    line-height:1.05;
+  }
+
+  .subtitle{
+    font-size:14.5px;
+    color:var(--text-soft);
+    margin:10px 0 0;
+    max-width:46ch;
+    line-height:1.5;
+  }
+
+  .theme-toggle{
+    flex:none;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    background:var(--surface);
+    border:1px solid var(--surface-line);
+    border-radius:999px;
+    padding:6px;
+    box-shadow:var(--shadow-soft);
+    cursor:pointer;
+    font-family:var(--font-mono);
+    font-size:12px;
+    color:var(--text-soft);
+  }
+  .theme-toggle .icon-track{
+    width:44px; height:26px;
+    background:var(--bg);
+    border-radius:999px;
+    position:relative;
+    border:1px solid var(--surface-line);
+  }
+  .theme-toggle .icon-dot{
+    position:absolute; top:2px; left:2px;
+    width:20px; height:20px;
+    border-radius:50%;
+    background:linear-gradient(135deg,var(--dawn-accent),var(--midday-accent));
+    transition:left .3s cubic-bezier(.4,0,.2,1), background .3s ease;
+    display:flex; align-items:center; justify-content:center;
+    font-size:11px;
+  }
+  [data-theme="dark"] .icon-dot{
+    left:20px;
+    background:linear-gradient(135deg,var(--night-accent),#2b2c49);
+  }
+  .theme-toggle:focus-visible, button:focus-visible, input:focus-visible, .check-pill:focus-visible{
+    outline:3px solid var(--midday-accent);
+    outline-offset:2px;
+  }
+
+  /* ============ PROGRESS ============ */
+  .progress-wrap{
+    max-width:920px;
+    margin:18px auto 0;
+    padding:0 20px;
+  }
+  .progress-card{
+    background:var(--surface);
+    border:1px solid var(--surface-line);
+    border-radius:var(--radius-md);
+    padding:18px 22px;
+    display:flex;
+    align-items:center;
+    gap:18px;
+    box-shadow:var(--shadow-soft);
+  }
+  .ring{
+    --pct:0;
+    width:56px; height:56px;
+    border-radius:50%;
+    flex:none;
+    background:conic-gradient(var(--midday-accent) calc(var(--pct)*1%), var(--surface-line) 0);
+    display:flex; align-items:center; justify-content:center;
+    transition:background .5s ease;
+  }
+  .ring span{
+    width:44px; height:44px;
+    border-radius:50%;
+    background:var(--surface);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-mono);
+    font-size:13px;
+    font-weight:600;
+  }
+  .progress-text b{ font-family:var(--font-display); font-size:16px; font-weight:600; }
+  .progress-text p{ margin:2px 0 0; font-size:13px; color:var(--text-soft); }
+
+  /* ============ TIMELINE ============ */
+  .timeline{
+    max-width:920px;
+    margin:34px auto 0;
+    padding:0 20px;
+    position:relative;
+  }
+
+  .spine{
+    position:absolute;
+    left:39px;
+    top:6px;
+    bottom:70px;
+    width:3px;
+    border-radius:3px;
+    background:linear-gradient(180deg,
+      var(--dawn-accent) 0%,
+      var(--midday-accent) 26%,
+      var(--dusk-accent) 52%,
+      var(--night-accent) 78%,
+      transparent 100%);
+    opacity:.55;
+  }
+
+  @media(min-width:720px){
+    .spine{ left:47px; }
+  }
+
+  .slot{
+    position:relative;
+    padding-left:78px;
+    margin-bottom:26px;
+  }
+  @media(min-width:720px){
+    .slot{ padding-left:96px; }
+  }
+
+  .node{
+    position:absolute;
+    left:22px;
+    top:22px;
+    width:34px; height:34px;
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:16px;
+    background:var(--slot-accent);
+    box-shadow:0 0 0 6px var(--bg);
+    z-index:2;
+  }
+  @media(min-width:720px){
+    .node{ left:30px; width:36px; height:36px; }
+  }
+
+  /* ============ CARD ============ */
+  .card{
+    background:var(--slot-bg);
+    border:1px solid var(--surface-line);
+    border-radius:var(--radius-lg);
+    padding:20px 20px 18px;
+    box-shadow:var(--shadow-soft);
+    position:relative;
+    overflow:hidden;
+    transition:box-shadow .3s ease, transform .3s ease;
+  }
+  .card::before{
+    content:"";
+    position:absolute; left:0; top:0; bottom:0;
+    width:5px;
+    background:var(--slot-accent);
+  }
+  .card:hover{ box-shadow:var(--shadow-lift); }
+
+  .card.done{
+    background:var(--slot-bg-deep);
+  }
+
+  .card-head{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:4px;
+  }
+
+  .card-kicker{
+    font-family:var(--font-mono);
+    font-size:11.5px;
+    letter-spacing:.09em;
+    text-transform:uppercase;
+    color:var(--slot-accent);
+    font-weight:600;
+    margin:0 0 3px;
+  }
+
+  .card-title{
+    font-family:var(--font-display);
+    font-size:20px;
+    font-weight:600;
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+
+  .time-badge{
+    font-family:var(--font-mono);
+    font-size:12px;
+    font-weight:600;
+    color:var(--text);
+    background:var(--surface);
+    border:1px solid var(--surface-line);
+    padding:5px 10px;
+    border-radius:999px;
+    flex:none;
+    white-space:nowrap;
+  }
+
+  .dose-list{
+    list-style:none;
+    margin:14px 0 12px;
+    padding:0;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+
+  .dose-item{
+    display:flex;
+    align-items:flex-start;
+    gap:12px;
+    background:var(--surface);
+    border-radius:var(--radius-sm);
+    padding:11px 13px;
+    border:1px solid var(--surface-line);
+  }
+
+  .check-pill{
+    -webkit-appearance:none; appearance:none;
+    flex:none;
+    width:24px; height:24px;
+    border-radius:50%;
+    border:2px solid var(--check-ring);
+    margin-top:2px;
+    cursor:pointer;
+    position:relative;
+    transition:border-color .2s ease, background .2s ease, transform .15s ease;
+    background:transparent;
+  }
+  .check-pill:hover{ transform:scale(1.06); }
+  .check-pill:checked{
+    background:var(--slot-accent);
+    border-color:var(--slot-accent);
+  }
+  .check-pill:checked::after{
+    content:"";
+    position:absolute;
+    left:7px; top:3px;
+    width:6px; height:11px;
+    border:solid white;
+    border-width:0 2px 2px 0;
+    transform:rotate(40deg);
+  }
+
+  .dose-body{ flex:1; min-width:0; }
+  .dose-name{
+    font-weight:700;
+    font-size:15px;
+    display:block;
+    margin-bottom:2px;
+  }
+  .dose-item.checked .dose-name{
+    text-decoration:line-through;
+    text-decoration-color:var(--slot-accent);
+    text-decoration-thickness:2px;
+    color:var(--text-soft);
+  }
+  .dose-tag{
+    font-family:var(--font-mono);
+    font-size:10.5px;
+    letter-spacing:.04em;
+    background:var(--slot-bg);
+    color:var(--slot-accent);
+    padding:2px 7px;
+    border-radius:999px;
+    margin-left:8px;
+    font-weight:600;
+    vertical-align:middle;
+  }
+
+  .note{
+    font-size:13.3px;
+    line-height:1.55;
+    color:var(--text-soft);
+    margin:0;
+    padding-top:2px;
+    border-top:1px dashed var(--surface-line);
+    margin-top:4px;
+  }
+  .note b{ color:var(--text); font-weight:700; }
+
+  .motiv{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-top:14px;
+    padding:10px 13px;
+    border-radius:var(--radius-sm);
+    background:var(--surface);
+    border:1px dashed color-mix(in srgb, var(--slot-accent) 45%, transparent);
+    font-size:13px;
+    font-style:italic;
+    color:var(--text);
+  }
+  .motiv .sparkle{ flex:none; font-style:normal; }
+
+  .done-flag{
+    display:none;
+    align-items:center;
+    gap:6px;
+    font-family:var(--font-mono);
+    font-size:11.5px;
+    color:var(--slot-accent);
+    font-weight:600;
+    margin-top:12px;
+  }
+  .card.done .done-flag{ display:flex; }
+  .card.done .motiv{ opacity:.65; }
+
+  /* ============ WEEKLY (satellite styling) ============ */
+  .weekly-wrap{
+    max-width:920px;
+    margin:8px auto 0;
+    padding:0 20px;
+    position:relative;
+  }
+  .weekly-connector{
+    position:absolute;
+    left:39px;
+    top:-24px;
+    height:24px;
+    width:3px;
+    border-left:3px dashed var(--weekly-accent);
+    opacity:.5;
+  }
+  @media(min-width:720px){ .weekly-connector{ left:47px; } }
+
+  .weekly-card{
+    background:var(--weekly-bg);
+    border:1px solid var(--surface-line);
+    border-radius:var(--radius-lg);
+    padding:22px;
+    box-shadow:var(--shadow-soft);
+    position:relative;
+    margin-left:78px;
+  }
+  @media(min-width:720px){ .weekly-card{ margin-left:96px; } }
+
+  .weekly-card::before{
+    content:"";
+    position:absolute; left:0; top:0; bottom:0;
+    width:5px;
+    background:repeating-linear-gradient(180deg, var(--weekly-accent) 0 8px, transparent 8px 14px);
+  }
+
+  .weekly-node{
+    position:absolute;
+    left:-56px;
+    top:22px;
+    width:34px; height:34px;
+    border-radius:50%;
+    background:var(--weekly-accent);
+    display:flex; align-items:center; justify-content:center;
+    font-size:16px;
+    box-shadow:0 0 0 6px var(--bg);
+  }
+  @media(min-width:720px){ .weekly-node{ left:-68px; width:36px; height:36px; } }
+
+  .day-picker{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-top:14px;
+  }
+  .day-btn{
+    font-family:var(--font-mono);
+    font-size:12px;
+    border:1px solid var(--surface-line);
+    background:var(--surface);
+    color:var(--text-soft);
+    padding:7px 12px;
+    border-radius:999px;
+    cursor:pointer;
+    transition:all .2s ease;
+  }
+  .day-btn:hover{ border-color:var(--weekly-accent); color:var(--weekly-accent); }
+  .day-btn.active{
+    background:var(--weekly-accent);
+    border-color:var(--weekly-accent);
+    color:#fff;
+  }
+
+  /* ============ REGISTRO SEMANAL ============ */
+  .registry-wrap{
+    max-width:920px;
+    margin:34px auto 0;
+    padding:0 20px;
+  }
+  .registry-head{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:12px;
+    flex-wrap:wrap;
+  }
+  .registry-head h2{
+    font-family:var(--font-display);
+    font-size:20px;
+    font-weight:600;
+    margin:0;
+  }
+  .registry-head p{
+    margin:0;
+    font-size:12.5px;
+    color:var(--text-faint);
+    font-family:var(--font-mono);
+  }
+  .registry-card{
+    background:var(--surface);
+    border:1px solid var(--surface-line);
+    border-radius:var(--radius-lg);
+    padding:16px;
+    box-shadow:var(--shadow-soft);
+    overflow-x:auto;
+  }
+  table.registry{
+    width:100%;
+    border-collapse:collapse;
+    min-width:520px;
+  }
+  table.registry th, table.registry td{
+    text-align:center;
+    padding:9px 6px;
+    font-size:12.5px;
+  }
+  table.registry thead th{
+    font-family:var(--font-mono);
+    font-weight:600;
+    color:var(--text-soft);
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.05em;
+    border-bottom:1px solid var(--surface-line);
+    padding-bottom:10px;
+  }
+  table.registry thead th .day-date{
+    display:block;
+    font-size:10px;
+    color:var(--text-faint);
+    font-weight:400;
+    margin-top:2px;
+  }
+  table.registry thead th.today-col{
+    color:var(--midday-accent);
+  }
+  table.registry tbody th{
+    text-align:left;
+    font-family:var(--font-body);
+    font-weight:700;
+    font-size:12.5px;
+    white-space:nowrap;
+    padding-right:10px;
+  }
+  table.registry tbody th .row-icon{ margin-right:6px; }
+  table.registry tbody tr:not(:last-child) td,
+  table.registry tbody tr:not(:last-child) th{
+    border-bottom:1px solid var(--surface-line);
+  }
+  td.today-col, th.today-col{
+    background:color-mix(in srgb, var(--midday-accent) 10%, transparent);
+    border-radius:8px;
+  }
+  .reg-dot{
+    display:inline-flex;
+    width:20px; height:20px;
+    border-radius:50%;
+    align-items:center;
+    justify-content:center;
+    font-size:11px;
+    background:var(--bg);
+    color:var(--text-faint);
+    border:1px solid var(--surface-line);
+  }
+  .reg-dot.on{
+    background:var(--weekly-accent);
+    border-color:var(--weekly-accent);
+    color:#fff;
+  }
+
+  footer{
+    max-width:920px;
+    margin:36px auto 0;
+    padding:0 24px;
+    font-size:12px;
+    color:var(--text-faint);
+    text-align:center;
+    line-height:1.6;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition:none !important; animation:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <p class="brand-eyebrow">Andre · seguimiento diario</p>
+    <h1>Ritmo Diario</h1>
+    <p class="subtitle">Tu esquema horario, del amanecer a la noche. Marcá cada toma a medida que la cumplís.</p>
+  </div>
+  <button class="theme-toggle" id="themeToggle" aria-label="Cambiar entre modo claro y oscuro">
+    <span class="icon-track"><span class="icon-dot" id="themeDot">☀︎</span></span>
+  </button>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-card">
+    <div class="ring" id="progressRing" style="--pct:0">
+      <span id="progressPct">0%</span>
+    </div>
+    <div class="progress-text">
+      <b id="progressLabel">Todavía no empezaste hoy</b>
+      <p>Las 4 tomas diarias de tu rutina base. La vitamina D y la B12 tienen su propio ritmo.</p>
+    </div>
+  </div>
+</div>
+
+<div class="timeline">
+  <div class="spine" aria-hidden="true"></div>
+
+  <!-- AMANECER -->
+  <section class="slot" style="--slot-accent:var(--dawn-accent); --slot-bg:var(--dawn-bg); --slot-bg-deep:var(--dawn-bg-deep);">
+    <div class="node">🌅</div>
+    <article class="card" data-card>
+      <div class="card-head">
+        <div>
+          <p class="card-kicker">En ayunas</p>
+          <h2 class="card-title">Amanecer</h2>
+        </div>
+        <span class="time-badge">Al despertar</span>
+      </div>
+
+      <ul class="dose-list">
+        <li class="dose-item" data-item>
+          <input type="checkbox" class="check-pill" id="d1" data-count>
+          <label class="dose-body" for="d1">
+            <span class="dose-name">Levotiroxina (T4) 150 mcg</span>
+            <p class="note">Tomala solo con <b>agua</b>. Esperá mínimo <b>30 a 45 minutos</b> para desayunar o tomar café/té.</p>
+          </label>
+        </li>
+      </ul>
+
+      <div class="motiv"><span class="sparkle">⚡</span> Encendé el motor metabólico del día antes que nada más lo interrumpa.</div>
+      <div class="done-flag">✓ Arrancaste el día como corresponde</div>
+    </article>
+  </section>
+
+  <!-- ALMUERZO -->
+  <section class="slot" style="--slot-accent:var(--midday-accent); --slot-bg:var(--midday-bg); --slot-bg-deep:var(--midday-bg-deep);">
+    <div class="node">🍽️</div>
+    <article class="card" data-card>
+      <div class="card-head">
+        <div>
+          <p class="card-kicker">Con el almuerzo</p>
+          <h2 class="card-title">Almuerzo</h2>
+        </div>
+        <span class="time-badge">Mediodía</span>
+      </div>
+
+      <ul class="dose-list">
+        <li class="dose-item" data-item>
+          <input type="checkbox" class="check-pill" id="d2" data-count>
+          <label class="dose-body" for="d2">
+            <span class="dose-name">Zinc 30 mg <span class="dose-tag">1° comprimido</span></span>
+            <p class="note">Tomalo en la <b>mitad de la comida</b> para que no te dé náuseas ni acidez.</p>
+          </label>
+        </li>
+      </ul>
+
+      <div class="motiv"><span class="sparkle">🛡️</span> Fortalece tus defensas y le da un empujón a la renovación de tu piel.</div>
+      <div class="done-flag">✓ Segunda toma del día, sin apuro</div>
+    </article>
+  </section>
+
+  <!-- TARDE 18:00 -->
+  <section class="slot" style="--slot-accent:var(--dusk-accent); --slot-bg:var(--dusk-bg); --slot-bg-deep:var(--dusk-bg-deep);">
+    <div class="node">🌆</div>
+    <article class="card" data-card>
+      <div class="card-head">
+        <div>
+          <p class="card-kicker">Media tarde</p>
+          <h2 class="card-title">A las 18:00 hs</h2>
+        </div>
+        <span class="time-badge">18:00</span>
+      </div>
+
+      <ul class="dose-list">
+        <li class="dose-item" data-item>
+          <input type="checkbox" class="check-pill" id="d3" data-count>
+          <label class="dose-body" for="d3">
+            <span class="dose-name">Citrato de Magnesio</span>
+            <p class="note">Queda perfectamente distanciado del zinc del almuerzo y de la cena, garantizando que tus músculos absorban <b>toda su potencia</b>.</p>
+          </label>
+        </li>
+      </ul>
+
+      <div class="motiv"><span class="sparkle">🌿</span> Dejá que se libere la tensión acumulada en el cuello y la espalda.</div>
+      <div class="done-flag">✓ Tus músculos ya lo están agradeciendo</div>
+    </article>
+  </section>
+
+  <!-- CENA -->
+  <section class="slot" style="--slot-accent:var(--night-accent); --slot-bg:var(--night-bg); --slot-bg-deep:var(--night-bg-deep);">
+    <div class="node">🌃</div>
+    <article class="card" data-card>
+      <div class="card-head">
+        <div>
+          <p class="card-kicker">Con la cena</p>
+          <h2 class="card-title">Noche</h2>
+        </div>
+        <span class="time-badge">Cena</span>
+      </div>
+
+      <ul class="dose-list">
+        <li class="dose-item" data-item>
+          <input type="checkbox" class="check-pill" id="d4" data-count>
+          <label class="dose-body" for="d4">
+            <span class="dose-name">Zinc 30 mg <span class="dose-tag">2° comprimido</span></span>
+            <p class="note">Cierra el ciclo de zinc del día, bien separado de la toma del mediodía.</p>
+          </label>
+        </li>
+        <li class="dose-item" data-item data-optional>
+          <input type="checkbox" class="check-pill" id="d5">
+          <label class="dose-body" for="d5">
+            <span class="dose-name">Vitamina D 100.000 UI <span class="dose-tag">cada 15 días</span></span>
+            <p class="note">Solo el día que te toque (cada 15 días o por mes). Necesita la <b>comida de la cena</b> para absorberse bien y no interfiere con el zinc.</p>
+          </label>
+        </li>
+      </ul>
+
+      <div class="motiv"><span class="sparkle">🌙</span> Repará y regenerá mientras descansás — el sol embotellado para tus huesos y tu ánimo.</div>
+      <div class="done-flag">✓ Cerraste el día como corresponde</div>
+    </article>
+  </section>
+</div>
+
+<!-- SEMANAL -->
+<div class="weekly-wrap">
+  <div class="weekly-connector" aria-hidden="true"></div>
+  <article class="weekly-card" data-card>
+    <div class="weekly-node">💉</div>
+    <div class="card-head">
+      <div>
+        <p class="card-kicker" style="color:var(--weekly-accent)">1 vez por semana · cualquier horario</p>
+        <h2 class="card-title">Semanal</h2>
+      </div>
+      <span class="time-badge">A tu elección</span>
+    </div>
+
+    <ul class="dose-list">
+      <li class="dose-item" data-item>
+        <input type="checkbox" class="check-pill" id="d6" style="--slot-accent:var(--weekly-accent)">
+        <label class="dose-body" for="d6">
+          <span class="dose-name">Ampolla B12 (Bagó B1 B6 B12)</span>
+          <p class="note">Al ser inyectable intramuscular, aplicala el día y hora que te quede más cómodo. <b>No interfiere</b> con las comidas ni las pastillas.</p>
+        </label>
+      </li>
+    </ul>
+
+    <div class="motiv" style="border-color:color-mix(in srgb, var(--weekly-accent) 45%, transparent)">
+      <span class="sparkle">🔋</span> Recargá tu energía y tu sistema nervioso para sostener toda la semana.
+    </div>
+
+    <p style="font-size:12.5px; color:var(--text-soft); margin:14px 0 0;">Marcá el checkbox de arriba el día que te la aplicás — queda registrada sola en la grilla de abajo.</p>
+  </article>
+</div>
+
+<div class="registry-wrap">
+  <div class="registry-head">
+    <h2>Registro semanal</h2>
+    <p id="weekRange">Lun — Dom</p>
+  </div>
+  <div class="registry-card">
+    <table class="registry" id="registryTable">
+      <thead>
+        <tr id="registryHeadRow"></tr>
+      </thead>
+      <tbody id="registryBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<footer>
+  Este calendario refleja tu esquema horario personal. Ante cualquier duda sobre dosis o interacciones, siempre consultá con tu médico o farmacéutico.<br>
+  Las marcas del día de hoy y el registro semanal se guardan automáticamente en este dispositivo.
+</footer>
+
+<script>
+  // ---------- Theme ----------
+  const root = document.body;
+  const toggle = document.getElementById('themeToggle');
+  const dot = document.getElementById('themeDot');
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+  function applyTheme(mode){
+    if(mode === 'dark'){
+      root.setAttribute('data-theme','dark');
+      dot.textContent = '☾';
+    } else {
+      root.removeAttribute('data-theme');
+      dot.textContent = '☀︎';
+    }
+  }
+  applyTheme(prefersDark ? 'dark' : 'light');
+
+  toggle.addEventListener('click', () => {
+    const isDark = root.getAttribute('data-theme') === 'dark';
+    applyTheme(isDark ? 'light' : 'dark');
+  });
+
+  // ---------- Items tracked & metadata for the weekly registry ----------
+  const ITEMS = [
+    { id:'d1', label:'T4',     icon:'🌅' },
+    { id:'d2', label:'Zn AM',  icon:'🍽️' },
+    { id:'d3', label:'Mg',     icon:'🌆' },
+    { id:'d4', label:'Zn PM',  icon:'🌃' },
+    { id:'d5', label:'Vit D',  icon:'☀︎' },
+    { id:'d6', label:'B12',    icon:'💉' },
+  ];
+  const DAY_LABELS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+
+  function pad(n){ return n.toString().padStart(2,'0'); }
+  function dateKey(d){ return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+  function shortDate(d){ return `${pad(d.getDate())}/${pad(d.getMonth()+1)}`; }
+
+  function getWeekDates(){
+    const now = new Date();
+    const day = now.getDay(); // 0 = domingo
+    const diffToMonday = (day === 0 ? -6 : 1 - day);
+    const monday = new Date(now);
+    monday.setDate(now.getDate() + diffToMonday);
+    monday.setHours(0,0,0,0);
+    return Array.from({length:7}, (_, i) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      return d;
+    });
+  }
+
+  const weekDates = getWeekDates();
+  const todayKey = dateKey(new Date());
+  const storageKeyFor = (d) => `doses:${dateKey(d)}`;
+
+  // Se usa localStorage (no window.storage) a propósito: este archivo está pensado
+  // para abrirse directo desde el navegador en tu dispositivo, no solo dentro de Claude.ai.
+  async function loadDay(d){
+    try{
+      const raw = localStorage.getItem(storageKeyFor(d));
+      return raw ? JSON.parse(raw) : {};
+    } catch(e){
+      return {};
+    }
+  }
+
+  async function saveToday(record){
+    try{
+      localStorage.setItem(storageKeyFor(new Date()), JSON.stringify(record));
+    } catch(e){
+      console.error('No se pudo guardar el registro de hoy', e);
+    }
+  }
+
+  // ---------- Build the weekly registry table ----------
+  const headRow = document.getElementById('registryHeadRow');
+  const body = document.getElementById('registryBody');
+
+  headRow.innerHTML = '<th></th>' + weekDates.map((d,i) => {
+    const isToday = dateKey(d) === todayKey;
+    return `<th class="${isToday ? 'today-col' : ''}">${DAY_LABELS[i]}<span class="day-date">${shortDate(d)}</span></th>`;
+  }).join('');
+
+  body.innerHTML = ITEMS.map(item => {
+    const cells = weekDates.map(d => {
+      const isToday = dateKey(d) === todayKey;
+      return `<td class="${isToday ? 'today-col' : ''}" data-cell="${item.id}-${dateKey(d)}"><span class="reg-dot" id="dot-${item.id}-${dateKey(d)}">·</span></td>`;
+    }).join('');
+    return `<tr><th><span class="row-icon">${item.icon}</span>${item.label}</th>${cells}</tr>`;
+  }).join('');
+
+  const monday = weekDates[0], sunday = weekDates[6];
+  document.getElementById('weekRange').textContent = `${shortDate(monday)} — ${shortDate(sunday)}`;
+
+  function setDot(itemId, d, on){
+    const dot = document.getElementById(`dot-${itemId}-${dateKey(d)}`);
+    if(!dot) return;
+    dot.classList.toggle('on', !!on);
+    dot.textContent = on ? '✓' : '·';
+  }
+
+  // ---------- Load the whole current week into the registry ----------
+  async function loadWeekIntoRegistry(){
+    for(const d of weekDates){
+      const record = await loadDay(d);
+      ITEMS.forEach(item => setDot(item.id, d, record[item.id]));
+    }
+  }
+
+  // ---------- Checkbox behaviour ----------
+  let todayRecord = {};
+
+  async function initToday(){
+    todayRecord = await loadDay(new Date());
+    ITEMS.forEach(item => {
+      const box = document.getElementById(item.id);
+      if(!box) return;
+      box.checked = !!todayRecord[item.id];
+      const itemEl = box.closest('[data-item]');
+      if(itemEl) itemEl.classList.toggle('checked', box.checked);
+    });
+    document.querySelectorAll('[data-card]').forEach(card => {
+      const boxes = card.querySelectorAll('.check-pill');
+      if(boxes.length && Array.from(boxes).every(b => b.checked)){
+        card.classList.add('done');
+      }
+    });
+    updateProgress();
+  }
+
+  document.querySelectorAll('.check-pill').forEach(box => {
+    box.addEventListener('change', async () => {
+      const item = box.closest('[data-item]');
+      const card = box.closest('[data-card]');
+      item.classList.toggle('checked', box.checked);
+
+      const boxesInCard = card.querySelectorAll('.check-pill');
+      const allChecked = Array.from(boxesInCard).every(b => b.checked);
+      card.classList.toggle('done', allChecked);
+
+      todayRecord[box.id] = box.checked;
+      setDot(box.id, new Date(), box.checked);
+      updateProgress();
+      await saveToday(todayRecord);
+    });
+  });
+
+  function updateProgress(){
+    const counted = document.querySelectorAll('[data-count]');
+    const total = counted.length;
+    const done = Array.from(counted).filter(b => b.checked).length;
+    const pct = total ? Math.round((done/total)*100) : 0;
+
+    document.getElementById('progressRing').style.setProperty('--pct', pct);
+    document.getElementById('progressPct').textContent = pct + '%';
+
+    const label = document.getElementById('progressLabel');
+    if(done === 0) label.textContent = 'Todavía no empezaste hoy';
+    else if(done < total) label.textContent = `${done} de ${total} tomas base completadas`;
+    else label.textContent = '¡Rutina base del día completa!';
+  }
+
+  (async function init(){
+    await loadWeekIntoRegistry();
+    await initToday();
+  })();
+
+  // ---------- PWA: registrar service worker para uso offline ----------
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('service-worker.js').catch(() => {
+        // si falla (ej: abierto como archivo local sin servidor), la app sigue funcionando igual
+      });
+    });
+  }
+</script>
+
+</body>
+</html>
