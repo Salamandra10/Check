@@ -225,6 +225,28 @@
   .progress-text b{ font-family:var(--font-display); font-size:16px; font-weight:600; }
   .progress-text p{ margin:2px 0 0; font-size:13px; color:var(--text-soft); }
 
+  .special-info{
+    margin-top:10px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .special-chip{
+    font-family:var(--font-mono);
+    font-size:11.5px;
+    padding:6px 12px;
+    border-radius:999px;
+    background:var(--surface);
+    border:1px solid var(--surface-line);
+    color:var(--text-soft);
+  }
+  .special-chip.due{
+    background:color-mix(in srgb, var(--night-accent) 14%, var(--surface));
+    border-color:var(--night-accent);
+    color:var(--night-accent);
+    font-weight:600;
+  }
+
   /* ============ TIMELINE ============ */
   .timeline{
     max-width:920px;
@@ -641,7 +663,7 @@
 
 <div class="topbar">
   <div>
-    <p class="brand-eyebrow">Andre · seguimiento diario</p>
+    <p class="brand-eyebrow">Ceci · seguimiento diario</p>
     <h1>Ritmo Diario</h1>
     <p class="subtitle">Tu esquema horario, del amanecer a la noche. Marcá cada toma a medida que la cumplís.</p>
   </div>
@@ -660,6 +682,7 @@
       <p>Las 4 tomas diarias de tu rutina base. La vitamina D y la B12 tienen su propio ritmo.</p>
     </div>
   </div>
+  <div class="special-info" id="specialInfo"></div>
 </div>
 
 <div class="timeline">
@@ -855,6 +878,45 @@
     applyTheme(isDark ? 'light' : 'dark');
   });
 
+  // ---------- Configuración de dosis periódicas ----------
+  // Vitamina D: cada 14 días durante los primeros 2 meses, después pasa a 1 vez por mes (mismo día del mes).
+  const VITD_ANCHOR = '2026-07-13';
+  const VITD_INTERVAL_DAYS = 14;
+  const VITD_PHASE2_START = '2026-09-13'; // a partir de esta fecha, pasa a ser mensual
+  const VITD_MONTHLY_DAY = 13;            // día del mes en fase mensual (sin fecha de corte, se repite siempre)
+
+  // B12: curso de 3 martes puntuales. Después de la última fecha, no vuelve a aparecer.
+  const B12_COURSE_DATES = ['2026-07-14', '2026-07-21', '2026-07-28'];
+
+  function daysSinceAnchor(anchorStr, date){
+    const anchor = new Date(anchorStr + 'T00:00:00');
+    const d = new Date(date);
+    d.setHours(0,0,0,0);
+    return Math.round((d - anchor) / 86400000);
+  }
+
+  function isVitDDay(date){
+    const dKey = dateKey(date);
+    if(dKey < VITD_PHASE2_START){
+      const diff = daysSinceAnchor(VITD_ANCHOR, date);
+      return diff >= 0 && diff % VITD_INTERVAL_DAYS === 0;
+    }
+    return date.getDate() === VITD_MONTHLY_DAY;
+  }
+
+  function nextVitDDate(from){
+    let d = new Date(from);
+    for(let i=0; i<40; i++){
+      if(isVitDDay(d)) return d;
+      d.setDate(d.getDate()+1);
+    }
+    return null;
+  }
+
+  function isB12Day(dateKeyStr){
+    return B12_COURSE_DATES.includes(dateKeyStr);
+  }
+
   // ---------- Items tracked & metadata for the weekly registry ----------
   const ITEMS = [
     { id:'d1', label:'T4',     icon:'🌅' },
@@ -945,6 +1007,18 @@
   // ---------- Checkbox behaviour ----------
   let todayRecord = {};
 
+  function visibleBoxes(card){
+    return Array.from(card.querySelectorAll('.check-pill')).filter(b => {
+      const item = b.closest('[data-item]');
+      return !item || item.style.display !== 'none';
+    });
+  }
+
+  function refreshCardDoneState(card){
+    const boxes = visibleBoxes(card);
+    card.classList.toggle('done', boxes.length > 0 && boxes.every(b => b.checked));
+  }
+
   async function initToday(){
     todayRecord = await loadDay(new Date());
     ITEMS.forEach(item => {
@@ -954,12 +1028,7 @@
       const itemEl = box.closest('[data-item]');
       if(itemEl) itemEl.classList.toggle('checked', box.checked);
     });
-    document.querySelectorAll('[data-card]').forEach(card => {
-      const boxes = card.querySelectorAll('.check-pill');
-      if(boxes.length && Array.from(boxes).every(b => b.checked)){
-        card.classList.add('done');
-      }
-    });
+    document.querySelectorAll('[data-card]').forEach(refreshCardDoneState);
     updateProgress();
   }
 
@@ -969,9 +1038,7 @@
       const card = box.closest('[data-card]');
       item.classList.toggle('checked', box.checked);
 
-      const boxesInCard = card.querySelectorAll('.check-pill');
-      const allChecked = Array.from(boxesInCard).every(b => b.checked);
-      card.classList.toggle('done', allChecked);
+      refreshCardDoneState(card);
 
       todayRecord[box.id] = box.checked;
       setDot(box.id, new Date(), box.checked);
@@ -995,7 +1062,51 @@
     else label.textContent = '¡Rutina base del día completa!';
   }
 
+  function applyPeriodicVisibility(){
+    const today = new Date();
+    const todayKeyStr = todayKey;
+
+    const vitDToday = isVitDDay(today);
+    const b12Today = isB12Day(todayKeyStr);
+
+    // Vitamina D: se muestra el ítem solo el día que corresponde
+    const vitDItem = document.getElementById('d5').closest('[data-item]');
+    vitDItem.style.display = vitDToday ? '' : 'none';
+
+    // B12: se muestra toda la tarjeta semanal solo esos 3 martes puntuales
+    const weeklyWrap = document.querySelector('.weekly-wrap');
+    weeklyWrap.style.display = b12Today ? '' : 'none';
+
+    // Chips informativos de próximas dosis
+    const chipsWrap = document.getElementById('specialInfo');
+    const chips = [];
+
+    if(vitDToday){
+      const phase = todayKeyStr < VITD_PHASE2_START ? '' : ' (fase mensual)';
+      chips.push(`<span class="special-chip due">☀︎ Vitamina D · te toca hoy${phase}</span>`);
+    } else {
+      const next = nextVitDDate(new Date(Date.now() + 86400000));
+      if(next) chips.push(`<span class="special-chip">☀︎ Próxima Vitamina D: ${shortDate(next)}</span>`);
+    }
+
+    const lastB12 = B12_COURSE_DATES[B12_COURSE_DATES.length - 1];
+    if(b12Today){
+      const week = B12_COURSE_DATES.indexOf(todayKeyStr) + 1;
+      chips.push(`<span class="special-chip due">💉 B12 · semana ${week} de ${B12_COURSE_DATES.length}</span>`);
+    } else if(todayKeyStr < B12_COURSE_DATES[0]){
+      chips.push(`<span class="special-chip">💉 B12 arranca: ${shortDate(new Date(B12_COURSE_DATES[0]+'T00:00:00'))}</span>`);
+    } else if(todayKeyStr < lastB12){
+      const upcoming = B12_COURSE_DATES.find(d => d > todayKeyStr);
+      chips.push(`<span class="special-chip">💉 Próxima B12: ${shortDate(new Date(upcoming+'T00:00:00'))}</span>`);
+    } else if(todayKeyStr > lastB12){
+      chips.push(`<span class="special-chip">💉 Curso de B12 completado</span>`);
+    }
+
+    chipsWrap.innerHTML = chips.join('');
+  }
+
   (async function init(){
+    applyPeriodicVisibility();
     await loadWeekIntoRegistry();
     await initToday();
   })();
